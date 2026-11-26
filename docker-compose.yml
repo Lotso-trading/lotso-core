@@ -9,8 +9,6 @@ services:
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-polymarket_copy}
     volumes:
       - mongodb_data:/data/db
-    ports:
-      - "27017:27017"
     networks:
       - polymarket-net
     healthcheck:

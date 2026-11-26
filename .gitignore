@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 .env
+.env.deploy
 *.log
 graphify-out/
 .DS_Store

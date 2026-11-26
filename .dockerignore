@@ -1,6 +1,8 @@
 node_modules/
 .git/
 .env
+.env.*
+.env.deploy
 .agents/
 graphify-out/
 *.log
