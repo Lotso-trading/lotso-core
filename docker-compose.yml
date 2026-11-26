@@ -9,6 +9,8 @@ services:
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-polymarket_copy}
     volumes:
       - mongodb_data:/data/db
+    ports:
+      - "27017:27017"
     networks:
       - polymarket-net
     healthcheck:
@@ -38,6 +40,12 @@ services:
     depends_on:
       mongodb:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "deno", "eval", "const r = await fetch('http://127.0.0.1:3000/api/system/versions'); if (!r.ok) Deno.exit(1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     networks:
       - polymarket-net
 
@@ -56,7 +64,7 @@ services:
       API_WS_URL: ws://api:3001
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
     networks:
       - polymarket-net
 
