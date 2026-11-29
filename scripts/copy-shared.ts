@@ -55,7 +55,7 @@ async function collectNodeModulesTargets(nodeModulesUrl: URL, targets: Set<strin
     }
 }
 
-async function findTargetDirs(): Promise<string[]> {
+export async function findTargetDirs(): Promise<string[]> {
     const targets = new Set<string>();
     await collectNodeModulesTargets(new URL("node_modules/", rootDir), targets);
 

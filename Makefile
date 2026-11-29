@@ -12,7 +12,7 @@ YELLOW := \033[1;33m
 BOLD   := \033[1m
 NC     := \033[0m
 
-.PHONY: help update update-dev check-update update-check lint lint-fix format check test install dev down logs build-shared deploy deploy-up deploy-dry
+.PHONY: help update update-dev check-update update-check lint lint-fix format check test install dev down logs build build-shared deploy deploy-up deploy-dry
 
 help: ## Affiche ce menu d'aide
 	@echo -e "${BOLD}Commandes disponibles :${NC}"
@@ -40,6 +40,9 @@ update-check: check-update ## Alias pour check-update
 install: ## Synchronise les dépendances Deno et le lockfile
 	@echo -e "${BLUE}▶ Synchronisation des dépendances Deno...${NC}"
 	@deno install
+
+build: ## Incrémente le build et compile/vérifie un ou tous les projets (ex: make build TARGET=dashboard)
+	@deno task build $(TARGET)
 
 build-shared: ## Compile packages/shared et copie le build dans node_modules/@lotso-trading/shared
 	@echo -e "${BLUE}▶ Build et copie de @lotso-trading/shared...${NC}"
@@ -69,9 +72,9 @@ test: ## Lance la suite de tests Deno sur l'ensemble du workspace
 ## Docker & Environnement Local
 ## ==============================================================================
 
-dev: ## Démarre les services Docker en arrière-plan avec reconstruction
-	@echo -e "${BLUE}▶ Démarrage des conteneurs Docker...${NC}"
-	@docker compose up -d --build
+dev: ## Compile le dashboard et démarre les conteneurs Docker en arrière-plan avec reconstruction
+	@echo -e "${BLUE}▶ Build du dashboard et démarrage des conteneurs Docker...${NC}"
+	@deno task --cwd services/dashboard build && docker compose up -d --build
 
 down: ## Arrête et supprime les conteneurs Docker
 	@echo -e "${BLUE}▶ Arrêt des conteneurs Docker...${NC}"

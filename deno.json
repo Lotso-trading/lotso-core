@@ -21,6 +21,7 @@
         "emitDecoratorMetadata": true
     },
     "tasks": {
+        "build": "deno run -A scripts/build.ts",
         "test": "deno test -A --unsafe-proto",
         "lint": "./scripts/lint.sh",
         "lint:fix": "./scripts/lint.sh --fix",
@@ -30,7 +31,7 @@
         "update:check": "./scripts/check-updates.sh",
         "build:copie": "deno task --cwd packages/shared build:npm && deno run -A scripts/copy-shared.ts",
         "check": "deno check packages/*/src/**/*.ts services/*/src/**/*.ts",
-        "docker:dev": "docker compose up -d --build",
+        "docker:dev": "deno task --cwd services/dashboard build && docker compose up -d --build",
         "docker:down": "docker compose down",
         "docker:logs": "docker compose logs -f",
         "deploy": "deno run -A --node-modules-dir=none scripts/deploy.ts",
