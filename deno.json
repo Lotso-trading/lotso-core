@@ -33,11 +33,14 @@
         "docker:dev": "docker compose up -d --build",
         "docker:down": "docker compose down",
         "docker:logs": "docker compose logs -f",
+        "deploy": "deno run -A --node-modules-dir=none scripts/deploy.ts",
+        "deploy:up": "deno run -A --node-modules-dir=none scripts/deploy.ts --up",
+        "deploy:dry": "deno run -A --node-modules-dir=none scripts/deploy.ts --dry-run",
         "poly:seed": "deno run -A services/api/src/scripts/seed-targets.ts",
         "notify:closed": "deno run -A services/api/src/scripts/notify-closed-positions.ts",
         "bot:test-clob": "deno run -A --env-file=.env services/bot/src/scripts/test-clob-connection.ts"
     },
     "imports": {
-        "@lotso-trading/shared": "npm:@lotso-trading/shared@1.0.0-develop.7"
+        "@lotso-trading/shared": "./packages/shared/src/index.ts"
     }
 }

@@ -12,7 +12,7 @@ YELLOW := \033[1;33m
 BOLD   := \033[1m
 NC     := \033[0m
 
-.PHONY: help update update-dev check-update update-check lint lint-fix format check test install dev down logs build-shared
+.PHONY: help update update-dev check-update update-check lint lint-fix format check test install dev down logs build-shared deploy deploy-up deploy-dry
 
 help: ## Affiche ce menu d'aide
 	@echo -e "${BOLD}Commandes disponibles :${NC}"
@@ -79,3 +79,16 @@ down: ## Arrête et supprime les conteneurs Docker
 
 logs: ## Affiche et suit les logs de tous les conteneurs Docker
 	@docker compose logs -f
+
+## ==============================================================================
+## Déploiement (Hetzner)
+## ==============================================================================
+
+deploy: ## Copie les fichiers utiles sur le serveur Hetzner (sans .env, .git, node_modules)
+	@./scripts/deploy.sh
+
+deploy-up: ## Copie les fichiers sur Hetzner puis lance docker compose up -d --build
+	@./scripts/deploy.sh --up
+
+deploy-dry: ## Simule le déploiement vers Hetzner sans rien modifier (dry-run)
+	@./scripts/deploy.sh --dry-run
