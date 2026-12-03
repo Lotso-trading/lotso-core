@@ -1,9 +1,16 @@
 {
-    "workspace": ["./packages/shared", "./services/api", "./services/bot", "./services/dashboard"],
+    "workspace": [
+        "./packages/shared",
+        "./services/api",
+        "./services/bot",
+        "./services/dashboard"
+    ],
     "nodeModulesDir": "auto",
     "minimumDependencyAge": {
         "age": "P1D",
-        "exclude": ["npm:@lotso-trading/shared"]
+        "exclude": [
+            "npm:@lotso-trading/shared"
+        ]
     },
     "compilerOptions": {
         "strict": true,
@@ -37,6 +44,6 @@
         "bot:test-clob": "deno run -A --env-file=.env services/bot/src/scripts/test-clob-connection.ts"
     },
     "imports": {
-        "@lotso-trading/shared": "./packages/shared/src/index.ts"
+        "@lotso-trading/shared": "npm:@lotso-trading/shared@1.0.0-develop.16"
     }
 }
