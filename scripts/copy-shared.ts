@@ -93,12 +93,14 @@ export async function copySharedToNodeModules(): Promise<string[]> {
     const version = pkg.version || "unknown";
 
     for (const targetPath of targets) {
-        const targetUrl = pathToFileURL(targetPath.endsWith("/") ? targetPath : `${targetPath}/`);
+        const targetHref = pathToFileURL(
+            targetPath.endsWith("/") ? targetPath : `${targetPath}/`
+        ).href;
 
         for (const dirName of DIRS_TO_COPY) {
             const srcDir = new URL(`${dirName}/`, sharedNpmDir);
             if (!(await exists(srcDir))) continue;
-            const destDir = new URL(`${dirName}/`, targetUrl);
+            const destDir = new URL(`${dirName}/`, targetHref);
             if (await exists(destDir)) {
                 await Deno.remove(destDir, { recursive: true });
             }
@@ -108,7 +110,7 @@ export async function copySharedToNodeModules(): Promise<string[]> {
         for (const fileName of FILES_TO_COPY) {
             const srcFile = new URL(fileName, sharedNpmDir);
             if (!(await exists(srcFile))) continue;
-            const destFile = new URL(fileName, targetUrl);
+            const destFile = new URL(fileName, targetHref);
             if (await exists(destFile)) {
                 await Deno.remove(destFile);
             }

@@ -1,16 +1,9 @@
 {
-    "workspace": [
-        "./packages/shared",
-        "./services/api",
-        "./services/bot",
-        "./services/dashboard"
-    ],
+    "workspace": ["./packages/shared", "./services/api", "./services/bot", "./services/dashboard"],
     "nodeModulesDir": "auto",
     "minimumDependencyAge": {
         "age": "P1D",
-        "exclude": [
-            "npm:@lotso-trading/shared"
-        ]
+        "exclude": ["npm:@lotso-trading/shared"]
     },
     "compilerOptions": {
         "strict": true,
@@ -31,12 +24,14 @@
         "update:check": "./scripts/check-updates.sh",
         "build:copie": "deno task --cwd packages/shared build:npm && deno run -A scripts/copy-shared.ts",
         "check": "deno check packages/*/src/**/*.ts services/*/src/**/*.ts",
-        "docker:dev": "deno task --cwd services/dashboard build && docker compose up -d --build",
+        "docker:dev": "deno task build && docker compose up -d --build",
+        "docker:prod": "deno task build && docker compose up -d --build --scale bot=1",
         "docker:down": "docker compose down",
         "docker:logs": "docker compose logs -f",
         "deploy": "deno run -A --node-modules-dir=none scripts/deploy.ts",
         "deploy:up": "deno run -A --node-modules-dir=none scripts/deploy.ts --up",
         "deploy:dry": "deno run -A --node-modules-dir=none scripts/deploy.ts --dry-run",
+        "db:pull-semiprod": "deno run -A --node-modules-dir=none scripts/sync-db-from-hetzner.ts",
         "poly:seed": "deno run -A services/api/src/scripts/seed-targets.ts",
         "notify:closed": "deno run -A services/api/src/scripts/notify-closed-positions.ts",
         "bot:test-clob": "deno run -A --env-file=.env services/bot/src/scripts/test-clob-connection.ts"

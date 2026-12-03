@@ -2,3 +2,8 @@ services:
   mongodb:
     ports:
       - "27017:27017"
+
+  bot:
+    deploy:
+      # Ne pas démarrer le bot automatiquement en local (--scale bot=1 bot pour le lancer ponctuellement)
+      replicas: 0
