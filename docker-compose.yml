@@ -4,8 +4,8 @@ services:
     container_name: polymarket-mongodb
     restart: unless-stopped
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-root}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-example}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?MONGO_INITDB_ROOT_USERNAME doit être défini}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD doit être défini}
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-polymarket_copy}
     volumes:
       - mongodb_data:/data/db
@@ -28,10 +28,15 @@ services:
     env_file:
       - .env
     environment:
-      MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-root}:${MONGO_INITDB_ROOT_PASSWORD:-example}@mongodb:27017/${MONGO_INITDB_DATABASE:-polymarket_copy}?authSource=admin
+      MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:?MONGO_INITDB_ROOT_USERNAME doit être défini}:${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD doit être défini}@mongodb:27017/${MONGO_INITDB_DATABASE:-polymarket_copy}?authSource=admin
       API_PORT: 3000
       API_HOST: 0.0.0.0
       WS_PORT: 3001
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY doit être défini}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY doit être défini}
+      BOT_INTERNAL_API_KEY: ${BOT_INTERNAL_API_KEY:?BOT_INTERNAL_API_KEY doit être défini}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?DASHBOARD_PASSWORD doit être défini}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
       - "3000:3000"
       - "3001:3001"
@@ -39,7 +44,7 @@ services:
       mongodb:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "deno", "eval", "const r = await fetch('http://127.0.0.1:3000/api/system/versions'); if (!r.ok) Deno.exit(1);"]
+      test: ["CMD", "deno", "eval", "--allow-net=127.0.0.1:3000", "const r = await fetch('http://127.0.0.1:3000/api/system/versions'); if (!r.ok) Deno.exit(1);"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -60,6 +65,7 @@ services:
     environment:
       API_INTERNAL_URL: http://api:3000
       API_WS_URL: ws://api:3001
+      BOT_INTERNAL_API_KEY: ${BOT_INTERNAL_API_KEY:?BOT_INTERNAL_API_KEY doit être défini}
     depends_on:
       api:
         condition: service_healthy
