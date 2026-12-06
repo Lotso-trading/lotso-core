@@ -7,8 +7,15 @@
     ],
     "nodeModulesDir": "auto",
     "test": {
-        "include": ["packages/", "services/", "scripts/"],
-        "exclude": ["packages/shared/npm/", "**/node_modules/"]
+        "include": [
+            "packages/",
+            "services/",
+            "scripts/"
+        ],
+        "exclude": [
+            "packages/shared/npm/",
+            "**/node_modules/"
+        ]
     },
     "minimumDependencyAge": {
         "age": "P1D",

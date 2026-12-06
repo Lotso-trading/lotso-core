@@ -17,6 +17,7 @@
     "npm:@biomejs/biome@*": "2.6.10",
     "npm:@fastify/cors@*": "11.4.3",
     "npm:@lotso-trading/shared@1.0.0-develop.17": "1.0.0-develop.17",
+    "npm:@lotso-trading/shared@1.1.0": "1.1.0",
     "npm:@nestjs/common@^12.6.3": "12.6.3_reflect-metadata@0.2.2_rxjs@7.8.2",
     "npm:@nestjs/core@^12.6.3": "12.6.3_@nestjs+common@12.6.3_@nestjs+platform-express@12.6.3_reflect-metadata@0.2.2_rxjs@7.8.2",
     "npm:@nestjs/mongoose@^12.0.2": "12.0.2_@nestjs+common@12.6.3_@nestjs+core@12.6.3_mongoose@9.13.2_rxjs@7.8.2",
@@ -251,6 +252,13 @@
         "zod"
       ],
       "tarball": "https://npm.pkg.github.com/download/@lotso-trading/shared/1.0.0-develop.17/4e2da709a73abc68f09beea862ddab855d510c8e"
+    },
+    "@lotso-trading/shared@1.1.0": {
+      "integrity": "sha512-w9D9SkalUiPLcKicAym8M/s/kEni5NvKBCAG0/ThBFOB3mmUxrBMx1KARWGZRiHI0QkE4kWcLXtBPb4j3HYVYg==",
+      "dependencies": [
+        "zod"
+      ],
+      "tarball": "https://npm.pkg.github.com/download/@lotso-trading/shared/1.1.0/7591df6b515ac4fe036ca75cdcaa3ff0ab2de7a3"
     },
     "@lukeed/csprng@1.1.0": {
       "integrity": "sha512-Z7C/xXCiGWsg0KuKsHTKJxbWhpI3Vs5GwLfOean7MGyVFGqdRgBbAjOCh6u4bbjPc/8MJ2pZmK/0DLdCbivLDA=="
@@ -1692,7 +1700,7 @@
       },
       "services/api": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.0.0-develop.17",
+          "npm:@lotso-trading/shared@1.1.0",
           "npm:@nestjs/common@^12.6.3",
           "npm:@nestjs/core@^12.6.3",
           "npm:@nestjs/mongoose@^12.0.2",
@@ -1706,7 +1714,7 @@
       },
       "services/bot": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.0.0-develop.17",
+          "npm:@lotso-trading/shared@1.1.0",
           "npm:@polymarket/client@0.21",
           "npm:viem@2.58.10",
           "npm:ws@^8.23.1",
@@ -1715,7 +1723,7 @@
       },
       "services/dashboard": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.0.0-develop.17",
+          "npm:@lotso-trading/shared@1.1.0",
           "npm:@vitejs/plugin-vue@^6.1.1",
           "npm:lucide-vue-next@1",
           "npm:pinia@^4.1.0",
