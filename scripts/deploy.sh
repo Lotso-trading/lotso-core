@@ -112,27 +112,31 @@ if [[ -z "$CLEAN_PATH" || "$CLEAN_PATH" == "." || "$CLEAN_PATH" == ".." ]]; then
   exit 1
 fi
 
-if [[ ! -d "$ROOT_DIR/services/dashboard/dist" ]]; then
-  echo -e "${RED}❌ services/dashboard/dist introuvable (requis par services/dashboard/Dockerfile).${NC}" >&2
-  echo -e "   Compilez d'abord le dashboard : ${YELLOW}deno task --cwd services/dashboard build${NC}" >&2
-  exit 1
-fi
-
 # Liste blanche stricte des fichiers/dossiers requis par docker-compose.yml et les Dockerfiles
 SYNC_PATHS=(
   "docker-compose.yml"
+  "docker-compose.swarm.yml"
   ".dockerignore"
-  "packages/shared/deno.json"
-  "packages/shared/src"
+  "services/api/.dockerignore"
+  "services/api/.npmrc"
   "services/api/Dockerfile"
   "services/api/deno.json"
   "services/api/src"
+  "services/bot/.dockerignore"
+  "services/bot/.npmrc"
   "services/bot/Dockerfile"
   "services/bot/deno.json"
   "services/bot/src"
+  "services/dashboard/.dockerignore"
+  "services/dashboard/.npmrc"
   "services/dashboard/Dockerfile"
+  "services/dashboard/deno.json"
+  "services/dashboard/index.html"
   "services/dashboard/nginx.conf"
-  "services/dashboard/dist"
+  "services/dashboard/public"
+  "services/dashboard/src"
+  "services/dashboard/tsconfig.json"
+  "services/dashboard/vite.config.ts"
 )
 
 RSYNC_SSH="ssh"

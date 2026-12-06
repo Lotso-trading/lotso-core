@@ -42,18 +42,28 @@ interface SyncFileEntry {
 
 const SYNC_PATHS = [
     "docker-compose.yml",
+    "docker-compose.swarm.yml",
     ".dockerignore",
-    "packages/shared/deno.json",
-    "packages/shared/src",
+    "services/api/.dockerignore",
+    "services/api/.npmrc",
     "services/api/Dockerfile",
     "services/api/deno.json",
     "services/api/src",
+    "services/bot/.dockerignore",
+    "services/bot/.npmrc",
     "services/bot/Dockerfile",
     "services/bot/deno.json",
     "services/bot/src",
+    "services/dashboard/.dockerignore",
+    "services/dashboard/.npmrc",
     "services/dashboard/Dockerfile",
+    "services/dashboard/deno.json",
+    "services/dashboard/index.html",
     "services/dashboard/nginx.conf",
-    "services/dashboard/dist",
+    "services/dashboard/public",
+    "services/dashboard/src",
+    "services/dashboard/tsconfig.json",
+    "services/dashboard/vite.config.ts",
 ] as const;
 
 /**
@@ -61,10 +71,10 @@ const SYNC_PATHS = [
  * (reproduit `rsync --delete` sans toucher `.env` ni les overrides serveur).
  */
 const SYNC_DIRS_TO_CLEAN = [
-    "packages/shared/src",
     "services/api/src",
     "services/bot/src",
-    "services/dashboard/dist",
+    "services/dashboard/public",
+    "services/dashboard/src",
 ] as const;
 
 const EXCLUDED_EXACT_NAMES = new Set([
@@ -136,17 +146,6 @@ async function validateDeployFiles(
     rawConfig: DeployConfig
 ): Promise<ValidatedHetznerConfig> {
     const validated = await validateHetznerConfig(rawConfig);
-
-    const distStat = await statOrNull(join(rootDir, "services/dashboard/dist"));
-    if (!distStat?.isDirectory) {
-        console.error(
-            `${CLI_RED}❌ services/dashboard/dist introuvable (requis par services/dashboard/Dockerfile).${CLI_NC}`
-        );
-        console.error(
-            `   Compilez d'abord le dashboard : ${CLI_YELLOW}deno task --cwd services/dashboard build${CLI_NC}`
-        );
-        Deno.exit(1);
-    }
 
     for (const relPath of SYNC_PATHS) {
         const entryStat = await statOrNull(join(rootDir, relPath));
