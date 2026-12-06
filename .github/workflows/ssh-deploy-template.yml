@@ -19,7 +19,7 @@ on:
         description: "IP privée à assigner au runner GitHub dans le tunnel"
         required: false
         type: string
-        default: "10.0.0.4"
+        default: "10.0.0.8"
       server_vpn_ip:
         description: "IP privée du serveur dans le tunnel"
         required: false
