@@ -1,0 +1,52 @@
+name: Sync & Deploy Swarm Stack
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docker-compose.swarm.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    name: Sync Compose & Deploy Swarm
+    uses: Lotso-trading/lotso-core/.github/workflows/ssh-deploy-template.yml@main
+    with:
+      app_name: "lotso-swarm-stack"
+      deploy_path: "/opt/copy-trading"
+      commands: |
+        set -euo pipefail
+        echo '${{ github.token }}' | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+        API_PINNED=""
+        BOT_PINNED=""
+        DASHBOARD_PINNED=""
+        if [ -f docker-compose.swarm.yml ]; then
+          API_PINNED=$(grep -E 'image:\s*ghcr\.io/lotso-trading/api:' docker-compose.swarm.yml | awk '{print $2}' | head -n1 || true)
+          BOT_PINNED=$(grep -E 'image:\s*ghcr\.io/lotso-trading/bot:' docker-compose.swarm.yml | awk '{print $2}' | head -n1 || true)
+          DASHBOARD_PINNED=$(grep -E 'image:\s*ghcr\.io/lotso-trading/dashboard:' docker-compose.swarm.yml | awk '{print $2}' | head -n1 || true)
+        fi
+
+        curl -fsSL "https://raw.githubusercontent.com/Lotso-trading/lotso-core/${{ github.sha }}/docker-compose.swarm.yml" -o docker-compose.swarm.yml.tmp
+
+        if [ -n "$API_PINNED" ] && [ "$API_PINNED" != "ghcr.io/lotso-trading/api:latest" ]; then
+          sed -i "s|image:.*lotso-trading/api.*|image: $API_PINNED|g" docker-compose.swarm.yml.tmp
+        fi
+        if [ -n "$BOT_PINNED" ] && [ "$BOT_PINNED" != "ghcr.io/lotso-trading/bot:latest" ]; then
+          sed -i "s|image:.*lotso-trading/bot.*|image: $BOT_PINNED|g" docker-compose.swarm.yml.tmp
+        fi
+        if [ -n "$DASHBOARD_PINNED" ] && [ "$DASHBOARD_PINNED" != "ghcr.io/lotso-trading/dashboard:latest" ]; then
+          sed -i "s|image:.*lotso-trading/dashboard.*|image: $DASHBOARD_PINNED|g" docker-compose.swarm.yml.tmp
+        fi
+
+        mv docker-compose.swarm.yml.tmp docker-compose.swarm.yml
+        set -a
+        [ -f .env ] && . ./.env
+        set +a
+        docker stack deploy -c docker-compose.swarm.yml lotso --with-registry-auth
+        docker service ls
+    secrets: inherit

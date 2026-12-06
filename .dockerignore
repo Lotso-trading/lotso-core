@@ -1,7 +1,12 @@
 node_modules/
+**/node_modules/
 .git/
+**/.git/
 .env
+.env.*
+.env.deploy
 .agents/
 graphify-out/
 *.log
 scratch/
+backups/

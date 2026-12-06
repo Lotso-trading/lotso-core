@@ -1,0 +1,136 @@
+name: Reusable SSH Deploy (VPN)
+
+on:
+  workflow_call:
+    inputs:
+      app_name:
+        description: "Nom du microservice ou de la stack à déployer"
+        required: true
+        type: string
+      deploy_path:
+        description: "Chemin cible sur le serveur (ex: /opt/copy-trading)"
+        required: true
+        type: string
+      commands:
+        description: "Commandes à exécuter après le cd dans deploy_path"
+        required: true
+        type: string
+      vpn_ip:
+        description: "IP privée à assigner au runner GitHub dans le tunnel"
+        required: false
+        type: string
+        default: "10.0.0.8"
+      server_vpn_ip:
+        description: "IP privée du serveur dans le tunnel"
+        required: false
+        type: string
+        default: "10.0.0.1"
+      environment:
+        description: "Environnement GitHub à utiliser (ex: production)"
+        required: false
+        type: string
+        default: "production"
+    secrets:
+      SERVER_IP:
+        description: "IP publique du serveur pour établir le tunnel WireGuard"
+        required: true
+      WG_PRIVATE_KEY:
+        description: "Clé privée WireGuard du runner GitHub"
+        required: true
+      WG_SERVER_PUBLIC_KEY:
+        description: "Clé publique WireGuard du serveur"
+        required: true
+      SSH_PRIVATE_KEY:
+        description: "Clé privée SSH pour accéder au serveur"
+        required: true
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.app_name }}
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: 🔐 Connexion au VPN WireGuard
+        env:
+          WG_PRIVATE_KEY: ${{ secrets.WG_PRIVATE_KEY }}
+          WG_SERVER_PUBLIC_KEY: ${{ secrets.WG_SERVER_PUBLIC_KEY }}
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          VPN_IP: ${{ inputs.vpn_ip }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$WG_PRIVATE_KEY" ] || [ -z "$SERVER_IP" ] || [ -z "$WG_SERVER_PUBLIC_KEY" ]; then
+            echo "❌ ERREUR: Secrets WireGuard manquants ou vides (WG_PRIVATE_KEY, SERVER_IP ou WG_SERVER_PUBLIC_KEY)."
+            exit 1
+          fi
+
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends wireguard-tools
+
+          for profile in wg wg-quick; do
+            if [ -f "/etc/apparmor.d/$profile" ]; then
+              sudo ln -sf "/etc/apparmor.d/$profile" /etc/apparmor.d/disable/ 2>/dev/null || true
+              sudo apparmor_parser -R "/etc/apparmor.d/$profile" 2>/dev/null || true
+            fi
+          done
+
+          sudo mkdir -p /etc/wireguard
+          {
+            echo "[Interface]"
+            echo "PrivateKey = $WG_PRIVATE_KEY"
+            echo "Address = ${VPN_IP}/32"
+            echo ""
+            echo "[Peer]"
+            echo "PublicKey = $WG_SERVER_PUBLIC_KEY"
+            echo "Endpoint = ${SERVER_IP}:51820"
+            echo "AllowedIPs = 10.0.0.0/24"
+            echo "PersistentKeepalive = 25"
+          } | sudo tee /etc/wireguard/wg0.conf > /dev/null
+          sudo chmod 600 /etc/wireguard/wg0.conf
+
+          sudo wg-quick up wg0
+
+      - name: 🩺 Test de connectivité VPN & Port SSH
+        run: |
+          set -euo pipefail
+          echo "=== 1. État WireGuard local ==="
+          sudo wg show || true
+
+          TARGET_IP="${{ inputs.server_vpn_ip || '10.0.0.1' }}"
+
+          echo "=== 2. Test Ping vers le serveur ($TARGET_IP) ==="
+          if ! ping -c 3 -W 3 "$TARGET_IP"; then
+            echo "❌ ERREUR: Impossible de joindre $TARGET_IP par ICMP via WireGuard."
+            echo "Causes probables :"
+            echo " - Le peer (IP: ${{ inputs.vpn_ip }}) n'est pas déclaré dans /etc/wireguard/wg0.conf sur le serveur."
+            echo " - SERVER_IP est invalide ou le port UDP 51820 est bloqué."
+            exit 1
+          fi
+
+          echo "=== 3. Test d'accessibilité du port SSH (22) ==="
+          if ! nc -z -v -w 5 "$TARGET_IP" 22; then
+            echo "❌ ERREUR: Ping réussi vers $TARGET_IP mais port 22 inaccessible."
+            echo "Vérifiez la règle UFW sur le serveur : 'sudo ufw allow in on wg0 to any port 22'"
+            exit 1
+          fi
+          echo "✅ Tunnel VPN et port SSH 22 validés !"
+
+      - name: 🚀 Déploiement via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ inputs.server_vpn_ip || '10.0.0.1' }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -euo pipefail
+            echo "--- Début du déploiement : ${{ inputs.app_name }} ---"
+            mkdir -p ${{ inputs.deploy_path }}
+            cd ${{ inputs.deploy_path }}
+            ${{ inputs.commands }}
+            echo "--- Déploiement terminé avec succès ---"
+
+      - name: 🧹 Fermeture du tunnel WireGuard
+        if: always()
+        run: |
+          sudo wg-quick down wg0 2>/dev/null || true
+          sudo rm -f /etc/wireguard/wg0.conf

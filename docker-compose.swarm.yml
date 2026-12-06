@@ -4,8 +4,8 @@ services:
   mongodb:
     image: mongo:latest
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-root}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-example}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?MONGO_INITDB_ROOT_USERNAME doit être défini}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD doit être défini}
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-polymarket_copy}
     volumes:
       - mongodb_swarm_data:/data/db
@@ -29,11 +29,26 @@ services:
         max_attempts: 5
 
   api:
-    image: polymarket-api:latest
+    image: ghcr.io/lotso-trading/api:latest
     environment:
-      MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-root}:${MONGO_INITDB_ROOT_PASSWORD:-example}@mongodb:27017/${MONGO_INITDB_DATABASE:-polymarket_copy}?authSource=admin
+      MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:?MONGO_INITDB_ROOT_USERNAME doit être défini}:${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD doit être défini}@mongodb:27017/${MONGO_INITDB_DATABASE:-polymarket_copy}?authSource=admin
       API_PORT: 3000
       API_HOST: 0.0.0.0
+      WS_PORT: 3001
+      WS_HOST: 0.0.0.0
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY doit être défini}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY doit être défini}
+      JWT_KEY_ID: ${JWT_KEY_ID:-}
+      JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-86400}
+      BOT_INTERNAL_API_KEY: ${BOT_INTERNAL_API_KEY:?BOT_INTERNAL_API_KEY doit être défini}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?DASHBOARD_PASSWORD doit être défini}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+      DRY_RUN: ${DRY_RUN:-true}
+      SIMULATED_BALANCE_USDC: ${SIMULATED_BALANCE_USDC:-1000.0}
+      DISCORD_CLOSED_POSITIONS_WEBHOOK_URL: ${DISCORD_CLOSED_POSITIONS_WEBHOOK_URL:-}
+      DISCORD_SELL_WEBHOOK_URL: ${DISCORD_SELL_WEBHOOK_URL:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
     ports:
       - target: 3000
         published: 3000
@@ -41,14 +56,25 @@ services:
       - target: 3001
         published: 3001
         mode: host
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:3000/api/system/versions", "-o", "/dev/null"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
     networks:
       - backend-net
       - frontend-net
     deploy:
-      replicas: 2
+      # 1 seul réplica : EventsGateway conserve l'état WebSocket du bot en mémoire et ports en mode host
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
       update_config:
         parallelism: 1
         delay: 10s
+        order: stop-first
       restart_policy:
         condition: any
         delay: 5s
@@ -61,17 +87,49 @@ services:
           memory: 256M
 
   bot:
-    image: polymarket-bot:latest
+    image: ghcr.io/lotso-trading/bot:latest
     environment:
       API_INTERNAL_URL: http://api:3000
+      API_WS_URL: ws://api:3001
+      BOT_INTERNAL_API_KEY: ${BOT_INTERNAL_API_KEY:?BOT_INTERNAL_API_KEY doit être défini}
+      POLYMARKET_PRIVATE_KEY: ${POLYMARKET_PRIVATE_KEY:-}
+      POLYMARKET_FUNDER_ADDRESS: ${POLYMARKET_FUNDER_ADDRESS:-}
+      POLYMARKET_SIGNATURE_TYPE: ${POLYMARKET_SIGNATURE_TYPE:-1}
+      POLYMARKET_CLOB_API_URL: ${POLYMARKET_CLOB_API_URL:-https://clob.polymarket.com}
+      POLYMARKET_DATA_API_URL: ${POLYMARKET_DATA_API_URL:-https://data-api.polymarket.com}
+      POLYMARKET_RELAYER_URL: ${POLYMARKET_RELAYER_URL:-https://relayer-v2.polymarket.com}
+      POLYMARKET_RELAYER_API_KEY: ${POLYMARKET_RELAYER_API_KEY:-}
+      POLYMARKET_RELAYER_API_KEY_ADDRESS: ${POLYMARKET_RELAYER_API_KEY_ADDRESS:-}
+      POLYMARKET_BUILDER_API_KEY: ${POLYMARKET_BUILDER_API_KEY:-}
+      POLYMARKET_BUILDER_SECRET: ${POLYMARKET_BUILDER_SECRET:-}
+      POLYMARKET_BUILDER_PASSPHRASE: ${POLYMARKET_BUILDER_PASSPHRASE:-}
+      POLYGON_RPC_URL: ${POLYGON_RPC_URL:-https://polygon-bor-rpc.publicnode.com}
+      POLYGON_WS_RPC_URL: ${POLYGON_WS_RPC_URL:-}
+      CTF_EXCHANGE_ADDRESS: ${CTF_EXCHANGE_ADDRESS:-}
+      NEG_RISK_EXCHANGE_ADDRESS: ${NEG_RISK_EXCHANGE_ADDRESS:-}
+      DISCORD_BUY_WEBHOOK_URL: ${DISCORD_BUY_WEBHOOK_URL:-}
+      DISCORD_SELL_WEBHOOK_URL: ${DISCORD_SELL_WEBHOOK_URL:-}
+      DISCORD_CLOSED_POSITIONS_WEBHOOK_URL: ${DISCORD_CLOSED_POSITIONS_WEBHOOK_URL:-}
+      DISCORD_AUTO_REDEEM_WEBHOOK_URL: ${DISCORD_AUTO_REDEEM_WEBHOOK_URL:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      DRY_RUN: ${DRY_RUN:-true}
+      AUTO_SETUP_APPROVALS: ${AUTO_SETUP_APPROVALS:-true}
+      SIMULATED_BALANCE_USDC: ${SIMULATED_BALANCE_USDC:-1000.0}
+      POLLING_INTERVAL_MS: ${POLLING_INTERVAL_MS:-500}
+      ENABLE_POLYGON_RPC_TRACKER: ${ENABLE_POLYGON_RPC_TRACKER:-false}
+      DEBUG_POLYGON_RPC: ${DEBUG_POLYGON_RPC:-false}
     networks:
       - backend-net
     deploy:
-      # IMPORTANT : 1 seul réplica pour le bot afin d'éviter les doubles exécutions d'ordres
+      # IMPORTANT : 1 seul réplica (stop-first) afin d'éviter les doubles exécutions d'ordres
       replicas: 1
       placement:
         constraints:
           - node.role == manager
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: stop-first
       restart_policy:
         condition: on-failure
         delay: 5s
@@ -85,7 +143,7 @@ services:
           memory: 256M
 
   dashboard:
-    image: polymarket-dashboard:latest
+    image: ghcr.io/lotso-trading/dashboard:latest
     ports:
       - target: 80
         published: 5173
@@ -98,6 +156,7 @@ services:
       update_config:
         parallelism: 1
         delay: 5s
+        order: start-first
       restart_policy:
         condition: any
         delay: 5s
