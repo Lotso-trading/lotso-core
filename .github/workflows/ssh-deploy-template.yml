@@ -117,10 +117,14 @@ jobs:
 
       - name: 🚀 Déploiement via SSH
         uses: appleboy/ssh-action@master
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_ACTOR: ${{ github.actor }}
         with:
           host: ${{ inputs.server_vpn_ip || '10.0.0.1' }}
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: GHCR_TOKEN,GHCR_ACTOR
           script: |
             set -euo pipefail
             echo "--- Début du déploiement : ${{ inputs.app_name }} ---"
