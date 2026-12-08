@@ -25,18 +25,20 @@ services:
         - github_token
     container_name: polymarket-api
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:?MONGO_INITDB_ROOT_USERNAME doit être défini}:${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD doit être défini}@mongodb:27017/${MONGO_INITDB_DATABASE:-polymarket_copy}?authSource=admin
       API_PORT: 3000
       API_HOST: 0.0.0.0
       WS_PORT: 3001
+      WS_HOST: 0.0.0.0
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY doit être défini}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY doit être défini}
+      JWT_KEY_ID: ${JWT_KEY_ID:-}
+      JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-86400}
       BOT_INTERNAL_API_KEY: ${BOT_INTERNAL_API_KEY:?BOT_INTERNAL_API_KEY doit être défini}
-      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?DASHBOARD_PASSWORD doit être défini}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
     ports:
       - "3000:3000"
       - "3001:3001"
@@ -60,8 +62,6 @@ services:
         - github_token
     container_name: polymarket-bot
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       API_INTERNAL_URL: http://api:3000
       API_WS_URL: ws://api:3001
@@ -81,7 +81,7 @@ services:
     container_name: polymarket-dashboard
     restart: unless-stopped
     ports:
-      - "5173:80"
+      - "${DASHBOARD_PORT:-5173}:80"
     depends_on:
       - api
     networks:
