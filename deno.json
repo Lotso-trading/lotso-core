@@ -6,8 +6,19 @@
         "./services/dashboard"
     ],
     "nodeModulesDir": "auto",
+    "test": {
+        "include": [
+            "packages/",
+            "services/",
+            "scripts/"
+        ],
+        "exclude": [
+            "packages/shared/npm/",
+            "**/node_modules/"
+        ]
+    },
     "minimumDependencyAge": {
-        "age": "P1D",
+        "age": "P0D",
         "exclude": [
             "npm:@lotso-trading/shared"
         ]
@@ -22,7 +33,7 @@
     },
     "tasks": {
         "build": "deno run -A scripts/build.ts",
-        "test": "deno test -A --unsafe-proto",
+        "test": "deno test -A --unsafe-proto packages/ services/ scripts/",
         "lint": "./scripts/lint.sh",
         "lint:fix": "./scripts/lint.sh --fix",
         "format": "biome format --write .",
@@ -44,6 +55,6 @@
         "bot:test-clob": "deno run -A --env-file=.env services/bot/src/scripts/test-clob-connection.ts"
     },
     "imports": {
-        "@lotso-trading/shared": "npm:@lotso-trading/shared@1.0.0-develop.17"
+        "@lotso-trading/shared": "npm:@lotso-trading/shared@1.2.1"
     }
 }
