@@ -16,26 +16,26 @@
     "jsr:@ts-morph/common@0.29": "0.29.0",
     "npm:@biomejs/biome@*": "2.6.10",
     "npm:@fastify/cors@*": "11.4.3",
-    "npm:@lotso-trading/shared@1.0.0-develop.17": "1.0.0-develop.17",
-    "npm:@lotso-trading/shared@1.2.0": "1.2.0",
+    "npm:@lotso-trading/shared@1.2.1": "1.2.1",
     "npm:@nestjs/common@^12.6.3": "12.6.3_reflect-metadata@0.2.2_rxjs@7.8.2",
     "npm:@nestjs/core@^12.6.3": "12.6.3_@nestjs+common@12.6.3_@nestjs+platform-express@12.6.3_reflect-metadata@0.2.2_rxjs@7.8.2",
-    "npm:@nestjs/mongoose@^12.0.2": "12.0.2_@nestjs+common@12.6.3_@nestjs+core@12.6.3_mongoose@9.13.3_rxjs@7.8.2",
+    "npm:@nestjs/mongoose@^12.0.2": "12.0.2_@nestjs+common@12.6.3_@nestjs+core@12.6.3_mongoose@9.13.4_rxjs@7.8.2",
     "npm:@nestjs/platform-fastify@^12.6.3": "12.6.3_@nestjs+common@12.6.3_@nestjs+core@12.6.3_rxjs@7.8.2",
-    "npm:@polymarket/client@0.21": "0.21.0_viem@2.58.10",
+    "npm:@polymarket/client@0.23": "0.23.0_viem@2.58.13",
     "npm:@types/qrcode@^1.5.6": "1.5.6",
     "npm:@vitejs/plugin-vue@^6.1.1": "6.1.1_vite@8.4.2_vue@3.5.47",
     "npm:bson@*": "7.3.3",
     "npm:lucide-vue-next@1": "1.0.0_vue@3.5.47",
-    "npm:mongoose@^9.13.3": "9.13.3",
+    "npm:mongoose@^9.13.4": "9.13.4",
     "npm:pinia@^4.1.0": "4.1.0_vue@3.5.47",
     "npm:qrcode@^1.5.4": "1.5.4",
     "npm:reflect-metadata@~0.2.2": "0.2.2",
     "npm:rxjs@^7.8.2": "7.8.2",
-    "npm:viem@2.58.10": "2.58.10",
+    "npm:viem@2.58.13": "2.58.13_zod@4.6.7",
+    "npm:vite@*": "8.4.2",
     "npm:vite@^8.4.2": "8.4.2",
     "npm:vue@^3.5.47": "3.5.47",
-    "npm:ws@^8.23.1": "8.23.1",
+    "npm:ws@^8.23.2": "8.23.2",
     "npm:zod@^4.6.7": "4.6.7"
   },
   "jsr": {
@@ -247,19 +247,12 @@
     "@jridgewell/sourcemap-codec@1.6.0": {
       "integrity": "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="
     },
-    "@lotso-trading/shared@1.0.0-develop.17": {
-      "integrity": "sha512-o7nJ9u/8HABMGblUtJdf1IM0K5ep+WQzXlzQBtXYNta2kkTDvLJR1SHN8lea6KRnscLZQ1V1VxprFMuoOlGBPw==",
+    "@lotso-trading/shared@1.2.1": {
+      "integrity": "sha512-HMZgZNbXdTjYTeupGPXCUVVjQr0NIeJeKY3EyfV7kuJYq/MaekLimvFBlO5DkByyeVjiljPszep58DSH01chXQ==",
       "dependencies": [
         "zod"
       ],
-      "tarball": "https://npm.pkg.github.com/download/@lotso-trading/shared/1.0.0-develop.17/4e2da709a73abc68f09beea862ddab855d510c8e"
-    },
-    "@lotso-trading/shared@1.2.0": {
-      "integrity": "sha512-RH89iSBZSYHIuwyjD7L9Jb7F2I2B4Ugw0uD/K7JXYUD/CFEiFIf7wZqygkmznQzy6e3AVXyVYjt1iwCBOXaG/g==",
-      "dependencies": [
-        "zod"
-      ],
-      "tarball": "https://npm.pkg.github.com/download/@lotso-trading/shared/1.2.0/587b092c2b532ff9ab1e354f799308c6757cbcb5"
+      "tarball": "https://npm.pkg.github.com/download/@lotso-trading/shared/1.2.1/896162cff1138402cedb3f8560bea8c08333210a"
     },
     "@lukeed/csprng@1.1.0": {
       "integrity": "sha512-Z7C/xXCiGWsg0KuKsHTKJxbWhpI3Vs5GwLfOean7MGyVFGqdRgBbAjOCh6u4bbjPc/8MJ2pZmK/0DLdCbivLDA=="
@@ -303,7 +296,7 @@
         "@nestjs/platform-express"
       ]
     },
-    "@nestjs/mongoose@12.0.2_@nestjs+common@12.6.3_@nestjs+core@12.6.3_mongoose@9.13.3_rxjs@7.8.2": {
+    "@nestjs/mongoose@12.0.2_@nestjs+common@12.6.3_@nestjs+core@12.6.3_mongoose@9.13.4_rxjs@7.8.2": {
       "integrity": "sha512-Hy1WgAwOS2ss+4V/evgeTcIrUcQrRT7rzpHksOu/NdFe3K7ZgXBx8SD+vBPckog1HRb95GGTN0vADtafsyn0vw==",
       "dependencies": [
         "@nestjs/common",
@@ -354,21 +347,27 @@
     "@noble/hashes@1.8.0": {
       "integrity": "sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A=="
     },
+    "@noble/post-quantum@0.4.1": {
+      "integrity": "sha512-TRXjvnY9jAFNWbxOx+pKt21BNsCEWKFjMbIKwdx9CQXBudDanpY20EfOcooV7DIsRS/+Mf8D8utpUPjfGrQ8fA==",
+      "dependencies": [
+        "@noble/hashes"
+      ]
+    },
     "@oxc-project/types@0.161.0": {
       "integrity": "sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg=="
     },
     "@pinojs/redact@0.4.0": {
       "integrity": "sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg=="
     },
-    "@polymarket/bindings@0.19.0": {
-      "integrity": "sha512-Gth/eYqrNzZItyNd1aEIKOlDDxMl/qr/weqz+vKN/TfH+dBB31huXtpwRcvr1sNFKU7KiojPbM8iGX4T9IteCQ==",
+    "@polymarket/bindings@0.21.0": {
+      "integrity": "sha512-9JpMkWt7+OeCvcLZa1hap1OCNdgCG2G7RoYF3s47t5rYdZ0DAaHEiWcqWMzxLx9/xf+KDn5yE9HEQ+O3Pu/5gw==",
       "dependencies": [
         "@polymarket/types",
         "zod"
       ]
     },
-    "@polymarket/client@0.21.0_viem@2.58.10": {
-      "integrity": "sha512-ESD+u19L/zCfnfqaARCbmO+vEbUvo9gIj5/pQuijjsqOPGlzBJ8wAlfB+Dt8ICjVm+f0G97S+/BdbFqRcZxOpQ==",
+    "@polymarket/client@0.23.0_viem@2.58.13": {
+      "integrity": "sha512-04aZdqeayGYHmsZnMDv2xeCN7Y0I7hlPgUi0uM8y6AuZ2TGe+MKgrkEKZt+2TDLCTPS+JbaHlwyeC9/Bcuf9cA==",
       "dependencies": [
         "@msgpack/msgpack",
         "@polymarket/bindings",
@@ -376,7 +375,7 @@
         "it-merge",
         "it-pushable",
         "ky",
-        "ox",
+        "ox@0.14.71_zod@4.6.7",
         "viem",
         "zod"
       ],
@@ -1069,7 +1068,7 @@
     "isows@1.0.7_ws@8.23.1": {
       "integrity": "sha512-I1fSfDCZL5P0v33sVqeTDSpcstAg/N+wF5HS033mogOVIp4B+oHC7oOCsA3axAbBSGTJ8QubbNmnIRN/h8U7hg==",
       "dependencies": [
-        "ws"
+        "ws@8.23.1"
       ]
     },
     "it-merge@3.0.15": {
@@ -1263,8 +1262,8 @@
         "mongodb-connection-string-url"
       ]
     },
-    "mongoose@9.13.3": {
-      "integrity": "sha512-sj+kV9KhmWNzLUPWfTTOYp9CXDYGDCzNncf7teP1kZDnPQBoBOOrBwpPgnVX0Rk7cq1dLn38w253Urxk4VDm8A==",
+    "mongoose@9.13.4": {
+      "integrity": "sha512-i7SGOvBc6eFxO/aDwNH8LpxFDXqcYPsmcQYuZ65xvYW2n5HILHGjj9HRICzqa5S7eHN3aPdmY1dDP3feGMHGdw==",
       "dependencies": [
         "@standard-schema/spec",
         "kareem",
@@ -1331,13 +1330,27 @@
         "wrappy"
       ]
     },
-    "ox@0.14.67_zod@4.6.7": {
-      "integrity": "sha512-6v6UlwgsmiyTujZp0aVDuN8uIBAtl/QZadBADFRZ2zp1+CM9TqDzd+rPKJ5PYvWPlCvz8JvoO9dTr42+1PhBhA==",
+    "ox@0.14.71_zod@4.6.7": {
+      "integrity": "sha512-ltg2UL2aeWmOga9d6cOv9gOoQSYlLkx8idv11J5eheOTSNWD0P6tP3POrY4Q2iIeaGdHjVCMHJWbOHoVnDsGfg==",
       "dependencies": [
         "@adraffy/ens-normalize",
         "@noble/ciphers",
         "@noble/curves",
         "@noble/hashes",
+        "@scure/bip32",
+        "@scure/bip39",
+        "abitype",
+        "eventemitter3"
+      ]
+    },
+    "ox@0.16.4_zod@4.6.7": {
+      "integrity": "sha512-zqQ1ZM3uAe5oJwvkc14e+0++HU4gZwc2svTEqsHxVuBSlF9PQBVc6dIvukac0CaeB7SPaOwjDtmMAO5igq8gPw==",
+      "dependencies": [
+        "@adraffy/ens-normalize",
+        "@noble/ciphers",
+        "@noble/curves",
+        "@noble/hashes",
+        "@noble/post-quantum",
         "@scure/bip32",
         "@scure/bip39",
         "abitype",
@@ -1756,8 +1769,8 @@
     "vary@1.1.2": {
       "integrity": "sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg=="
     },
-    "viem@2.58.10": {
-      "integrity": "sha512-/jbUhu/aKTMT7E//ooGfW1UH2kcGgs42INvx1+HhsY4DHeGFiom/NU5rI/Fzl01GsMuLaMc/TflEX425AGxe4A==",
+    "viem@2.58.13_zod@4.6.7": {
+      "integrity": "sha512-EyAq2yJNBdXH7pi3kmpzwEq0cAScNbAj65YqAfF9/8YvckDroqVAaYJQw411mYIiMq37Eo6YMIE2PEW2M4iqHA==",
       "dependencies": [
         "@noble/curves",
         "@noble/hashes",
@@ -1765,8 +1778,8 @@
         "@scure/bip39",
         "abitype",
         "isows",
-        "ox",
-        "ws"
+        "ox@0.16.4_zod@4.6.7",
+        "ws@8.23.1"
       ]
     },
     "vite@8.4.2": {
@@ -1821,6 +1834,9 @@
     "ws@8.23.1": {
       "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="
     },
+    "ws@8.23.2": {
+      "integrity": "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g=="
+    },
     "y18n@4.0.3": {
       "integrity": "sha512-JKhqTOwSrqNA1NY5lSztJ1GrBiUodLMmIZuLiDaMRJ+itFd+ABVE8XBjOvIWL+rSqNDC74LCSFmlb/U4UZ4hJQ=="
     },
@@ -1853,7 +1869,7 @@
   },
   "workspace": {
     "dependencies": [
-      "npm:@lotso-trading/shared@1.0.0-develop.17"
+      "npm:@lotso-trading/shared@1.2.1"
     ],
     "members": {
       "packages/shared": {
@@ -1863,30 +1879,30 @@
       },
       "services/api": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.2.0",
+          "npm:@lotso-trading/shared@1.2.1",
           "npm:@nestjs/common@^12.6.3",
           "npm:@nestjs/core@^12.6.3",
           "npm:@nestjs/mongoose@^12.0.2",
           "npm:@nestjs/platform-fastify@^12.6.3",
-          "npm:mongoose@^9.13.3",
+          "npm:mongoose@^9.13.4",
           "npm:reflect-metadata@~0.2.2",
           "npm:rxjs@^7.8.2",
-          "npm:ws@^8.23.1",
+          "npm:ws@^8.23.2",
           "npm:zod@^4.6.7"
         ]
       },
       "services/bot": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.2.0",
-          "npm:@polymarket/client@0.21",
-          "npm:viem@2.58.10",
-          "npm:ws@^8.23.1",
+          "npm:@lotso-trading/shared@1.2.1",
+          "npm:@polymarket/client@0.23",
+          "npm:viem@2.58.13",
+          "npm:ws@^8.23.2",
           "npm:zod@^4.6.7"
         ]
       },
       "services/dashboard": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.2.0",
+          "npm:@lotso-trading/shared@1.2.1",
           "npm:@types/qrcode@^1.5.6",
           "npm:@vitejs/plugin-vue@^6.1.1",
           "npm:lucide-vue-next@1",
