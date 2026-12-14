@@ -23,17 +23,17 @@ help: ## Affiche ce menu d'aide
 ## ==============================================================================
 
 update: ## Met à jour les dépendances (ncu -u) ou avec option --dev via: make update -- --dev
-	@./scripts/update-dependencies.sh $(filter-out $@,$(MAKECMDGOALS))
+	@deno run -A --node-modules-dir=none scripts/update-dependencies.ts $(filter-out $@,$(MAKECMDGOALS))
 
 update-dev: ## Met à jour @lotso-trading/shared vers la dernière version dev sur tous les services
-	@./scripts/update-dependencies.sh --dev
+	@deno run -A --node-modules-dir=none scripts/update-dependencies.ts --dev
 
 # Capture l'argument --dev si passé après -- (ex: make update -- --dev)
 --dev:
 	@:
 
 check-update: ## Vérifie les mises à jour disponibles en lecture seule (dry-run 7j cooldown)
-	@./scripts/check-updates.sh
+	@deno run -A --node-modules-dir=none scripts/check-updates.ts
 
 update-check: check-update ## Alias pour check-update
 
@@ -53,10 +53,10 @@ build-shared: ## Compile packages/shared et copie le build dans node_modules/@lo
 ## ==============================================================================
 
 lint: ## Vérifie avec Biome tous les projets dans packages et services
-	@./scripts/lint.sh $(TARGET)
+	@deno run -A --node-modules-dir=none scripts/lint.ts $(TARGET)
 
 lint-fix: ## Corrige automatiquement avec Biome dans packages et services
-	@./scripts/lint.sh --fix $(TARGET)
+	@deno run -A --node-modules-dir=none scripts/lint.ts --fix $(TARGET)
 
 format: lint-fix ## Alias pour lint-fix
 
@@ -88,10 +88,10 @@ logs: ## Affiche et suit les logs de tous les conteneurs Docker
 ## ==============================================================================
 
 deploy: ## Copie les fichiers utiles sur le serveur Hetzner (sans .env, .git, node_modules)
-	@./scripts/deploy.sh
+	@deno run -A --node-modules-dir=none scripts/deploy.ts
 
 deploy-up: ## Copie les fichiers sur Hetzner puis lance docker compose up -d --build
-	@./scripts/deploy.sh --up
+	@deno run -A --node-modules-dir=none scripts/deploy.ts --up
 
 deploy-dry: ## Simule le déploiement vers Hetzner sans rien modifier (dry-run)
-	@./scripts/deploy.sh --dry-run
+	@deno run -A --node-modules-dir=none scripts/deploy.ts --dry-run

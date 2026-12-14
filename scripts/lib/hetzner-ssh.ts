@@ -1,4 +1,7 @@
 import { join } from "node:path";
+import { CLI_BLUE, CLI_BOLD, CLI_GREEN, CLI_NC, CLI_RED, CLI_YELLOW, statOrNull } from "./cli.ts";
+
+export { CLI_BLUE, CLI_BOLD, CLI_GREEN, CLI_NC, CLI_RED, CLI_YELLOW, statOrNull };
 
 export interface DeployConfig {
     readonly host: string;
@@ -20,14 +23,6 @@ export interface SshCommandOptions {
     readonly remoteCommand: string;
     readonly stdinPayload?: Uint8Array;
 }
-
-const useColors = !Deno.noColor && Deno.stdout.isTerminal();
-export const CLI_RED = useColors ? "\x1b[0;31m" : "";
-export const CLI_GREEN = useColors ? "\x1b[0;32m" : "";
-export const CLI_YELLOW = useColors ? "\x1b[1;33m" : "";
-export const CLI_BLUE = useColors ? "\x1b[0;34m" : "";
-export const CLI_BOLD = useColors ? "\x1b[1m" : "";
-export const CLI_NC = useColors ? "\x1b[0m" : "";
 
 function getHomeDir(): string {
     return (
@@ -84,17 +79,6 @@ export async function parseEnvFile(filePath: string): Promise<Record<string, str
         }
     }
     return values;
-}
-
-export async function statOrNull(targetPath: string): Promise<Deno.FileInfo | null> {
-    try {
-        return await Deno.stat(targetPath);
-    } catch (error) {
-        if (error instanceof Deno.errors.NotFound) {
-            return null;
-        }
-        throw error;
-    }
 }
 
 export async function loadDeployConfig(rootDir: string): Promise<DeployConfig> {
