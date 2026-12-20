@@ -3,7 +3,26 @@ services:
     ports:
       - "27017:27017"
 
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile.dev
+      additional_contexts:
+        shared: ./packages/shared
+
   bot:
+    build:
+      context: ./services/bot
+      dockerfile: Dockerfile.dev
+      additional_contexts:
+        shared: ./packages/shared
     deploy:
       # Ne pas démarrer le bot automatiquement en local (--scale bot=1 bot pour le lancer ponctuellement)
       replicas: 0
+
+  dashboard:
+    build:
+      context: ./services/dashboard
+      dockerfile: Dockerfile.dev
+      additional_contexts:
+        shared: ./packages/shared
