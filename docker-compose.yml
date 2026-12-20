@@ -17,6 +17,19 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: polymarket-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - polymarket-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   api:
     build:
       context: ./services/api
@@ -35,6 +48,10 @@ services:
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY doit être défini}
       JWT_KEY_ID: ${JWT_KEY_ID:-}
       JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-86400}
+      REFRESH_TOKEN_TTL_SECONDS: ${REFRESH_TOKEN_TTL_SECONDS:-2592000}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      METRICS_REFRESH_INTERVAL_MS: ${METRICS_REFRESH_INTERVAL_MS:-60000}
+      METRICS_CACHE_TTL_SECONDS: ${METRICS_CACHE_TTL_SECONDS:-300}
       BOT_INTERNAL_API_KEY: ${BOT_INTERNAL_API_KEY:?BOT_INTERNAL_API_KEY doit être défini}
       CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
@@ -44,6 +61,8 @@ services:
       - "3001:3001"
     depends_on:
       mongodb:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:3000/api/system/versions", "-o", "/dev/null"]
