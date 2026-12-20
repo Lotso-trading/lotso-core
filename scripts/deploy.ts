@@ -120,6 +120,8 @@ function parseArgs(args: readonly string[]): CliOptions {
 
     for (const arg of args) {
         switch (arg) {
+            case "--":
+                break;
             case "-u":
             case "--up":
                 runUp = true;

@@ -1,27 +1,13 @@
 {
-    "workspace": [
-        "./packages/shared",
-        "./services/api",
-        "./services/bot",
-        "./services/dashboard"
-    ],
+    "workspace": ["./packages/shared", "./services/api", "./services/bot", "./services/dashboard"],
     "nodeModulesDir": "auto",
     "test": {
-        "include": [
-            "packages/",
-            "services/",
-            "scripts/"
-        ],
-        "exclude": [
-            "packages/shared/npm/",
-            "**/node_modules/"
-        ]
+        "include": ["packages/", "services/", "scripts/"],
+        "exclude": ["packages/shared/npm/", "**/node_modules/"]
     },
     "minimumDependencyAge": {
         "age": "P0D",
-        "exclude": [
-            "npm:@lotso-trading/shared"
-        ]
+        "exclude": ["npm:@lotso-trading/shared"]
     },
     "compilerOptions": {
         "strict": true,
@@ -34,12 +20,12 @@
     "tasks": {
         "build": "deno run -A scripts/build.ts",
         "test": "deno test -A --unsafe-proto packages/ services/ scripts/",
-        "lint": "./scripts/lint.sh",
-        "lint:fix": "./scripts/lint.sh --fix",
+        "lint": "deno run -A --node-modules-dir=none scripts/lint.ts",
+        "lint:fix": "deno run -A --node-modules-dir=none scripts/lint.ts --fix",
         "format": "biome format --write .",
-        "update:deps": "./scripts/update-dependencies.sh",
-        "update:dev": "./scripts/update-dependencies.sh --dev",
-        "update:check": "./scripts/check-updates.sh",
+        "update:deps": "deno run -A --node-modules-dir=none scripts/update-dependencies.ts",
+        "update:dev": "deno run -A --node-modules-dir=none scripts/update-dependencies.ts --dev",
+        "update:check": "deno run -A --node-modules-dir=none scripts/check-updates.ts",
         "build:copie": "deno task --cwd packages/shared build:npm && deno run -A scripts/copy-shared.ts",
         "check": "deno check packages/*/src/**/*.ts services/*/src/**/*.ts",
         "docker:dev": "deno task build && docker compose up -d --build",
@@ -50,6 +36,7 @@
         "deploy:up": "deno run -A --node-modules-dir=none scripts/deploy.ts --up",
         "deploy:dry": "deno run -A --node-modules-dir=none scripts/deploy.ts --dry-run",
         "db:pull-semiprod": "deno run -A --node-modules-dir=none scripts/sync-db-from-hetzner.ts",
+        "db:tune-semiprod": "deno run -A services/api/src/scripts/tune-semiprod.ts",
         "poly:seed": "deno run -A services/api/src/scripts/seed-targets.ts",
         "notify:closed": "deno run -A services/api/src/scripts/notify-closed-positions.ts",
         "bot:test-clob": "deno run -A --env-file=.env services/bot/src/scripts/test-clob-connection.ts"
