@@ -100,7 +100,7 @@ services:
     container_name: polymarket-dashboard
     restart: unless-stopped
     ports:
-      - "${DASHBOARD_PORT:-5173}:80"
+      - "${DASHBOARD_PORT:-5173}:8080"
     depends_on:
       - api
     networks:
