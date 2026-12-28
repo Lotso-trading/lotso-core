@@ -15,7 +15,7 @@
     "jsr:@ts-morph/bootstrap@0.29": "0.29.0",
     "jsr:@ts-morph/common@0.29": "0.29.1",
     "npm:@biomejs/biome@*": "2.6.11",
-    "npm:@lotso-trading/shared@1.2.1": "1.2.1",
+    "npm:@lotso-trading/shared@1.2.1-develop.1": "1.2.1-develop.1",
     "npm:@nestjs/common@^12.7.6": "12.7.6_reflect-metadata@0.2.2_rxjs@7.8.2",
     "npm:@nestjs/core@^12.7.6": "12.7.6_@nestjs+common@12.7.6_reflect-metadata@0.2.2_rxjs@7.8.2",
     "npm:@nestjs/mongoose@^12.0.3": "12.0.3_@nestjs+common@12.7.6_@nestjs+core@12.7.6_mongoose@9.13.7_rxjs@7.8.2_reflect-metadata@0.2.2",
@@ -280,12 +280,12 @@
         "@jridgewell/sourcemap-codec"
       ]
     },
-    "@lotso-trading/shared@1.2.1": {
-      "integrity": "sha512-HMZgZNbXdTjYTeupGPXCUVVjQr0NIeJeKY3EyfV7kuJYq/MaekLimvFBlO5DkByyeVjiljPszep58DSH01chXQ==",
+    "@lotso-trading/shared@1.2.1-develop.1": {
+      "integrity": "sha512-0fhuKeaxZEujM1Cl/bmyJtj4cqG1Agdg9Q+ekGLYFqQfzl06ivcYDq73X4xiYAVNC8rxqJ7fIzMmNPZJxQZ/Cg==",
       "dependencies": [
         "zod"
       ],
-      "tarball": "https://npm.pkg.github.com/download/@lotso-trading/shared/1.2.1/896162cff1138402cedb3f8560bea8c08333210a"
+      "tarball": "https://npm.pkg.github.com/download/@lotso-trading/shared/1.2.1-develop.1/a9ff4bf3c8c8a2aaaecee2e929496b8a235d0a73"
     },
     "@lukeed/csprng@1.1.0": {
       "integrity": "sha512-Z7C/xXCiGWsg0KuKsHTKJxbWhpI3Vs5GwLfOean7MGyVFGqdRgBbAjOCh6u4bbjPc/8MJ2pZmK/0DLdCbivLDA=="
@@ -1613,7 +1613,7 @@
   },
   "workspace": {
     "dependencies": [
-      "npm:@lotso-trading/shared@1.2.1"
+      "npm:@lotso-trading/shared@1.2.1-develop.1"
     ],
     "members": {
       "packages/shared": {
@@ -1623,7 +1623,7 @@
       },
       "services/api": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.2.1",
+          "npm:@lotso-trading/shared@1.2.1-develop.1",
           "npm:@nestjs/common@^12.7.6",
           "npm:@nestjs/core@^12.7.6",
           "npm:@nestjs/mongoose@^12.0.3",
@@ -1638,7 +1638,7 @@
       },
       "services/bot": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.2.1",
+          "npm:@lotso-trading/shared@1.2.1-develop.1",
           "npm:@polymarket/client@0.24",
           "npm:viem@2.58.15",
           "npm:ws@^8.23.4",
@@ -1647,7 +1647,7 @@
       },
       "services/dashboard": {
         "dependencies": [
-          "npm:@lotso-trading/shared@1.2.1",
+          "npm:@lotso-trading/shared@1.2.1-develop.1",
           "npm:@tailwindcss/vite@^4.3.5",
           "npm:@types/qrcode@^1.5.6",
           "npm:@vitejs/plugin-vue@^6.1.2",
