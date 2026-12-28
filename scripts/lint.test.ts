@@ -60,6 +60,9 @@ Deno.test("resolveBiomeCandidates - choisit le binaire local sous POSIX et deno 
         await Deno.mkdir(binDir, { recursive: true });
         const localBiome = join(binDir, "biome");
         await Deno.writeTextFile(localBiome, "#!/usr/bin/env node\n");
+        if (Deno.build.os !== "windows") {
+            await Deno.chmod(localBiome, 0o755);
+        }
 
         const posixCandidates = await resolveBiomeCandidates(tmpRoot, "linux");
         equal(posixCandidates.length, 2);

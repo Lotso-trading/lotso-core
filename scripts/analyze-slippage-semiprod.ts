@@ -12,6 +12,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
     computeBotBudgetBreakdown,
+    DEFAULT_RISK_CONFIG,
     type RiskConfig,
     simulateOrderDecision,
     type TargetTrader,
@@ -126,11 +127,7 @@ export interface RawTradeDoc {
 }
 
 export type MarketResolutionStatus =
-    | "RESOLVED_WIN"
-    | "RESOLVED_LOSS"
-    | "RESOLVED_CANCELLED"
-    | "OPEN"
-    | "UNKNOWN";
+    "RESOLVED_WIN" | "RESOLVED_LOSS" | "RESOLVED_CANCELLED" | "OPEN" | "UNKNOWN";
 
 export interface MarketResolutionInfo {
     readonly key: string;
@@ -313,6 +310,7 @@ export function reconstructMarketPriceFromFilledBuy(
 
 export function normalizeRiskConfig(raw: RawConfigDoc | null): RiskConfig {
     return {
+        ...DEFAULT_RISK_CONFIG,
         sizingMode: raw?.sizingMode ?? "PERCENT_BALANCE",
         balancePercentPerTrade: Number(raw?.balancePercentPerTrade ?? 0.1),
         fixedTradeAmountUsdc: Number(raw?.fixedTradeAmountUsdc ?? 10.0),

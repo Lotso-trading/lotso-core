@@ -18,6 +18,7 @@ import {
     loadDeployConfig,
     parseEnvFile,
     printSshFailureHint,
+    quotePosixLiteral,
     quoteRemotePath,
     statOrNull,
     validateHetznerConfig,
@@ -28,6 +29,8 @@ export interface SyncDbOptions {
     readonly noBackup: boolean;
     readonly keepBotRunning: boolean;
     readonly fromFile?: string;
+    readonly remoteStack: string;
+    readonly remoteDb: string;
 }
 
 export interface CollectionCount {
@@ -40,31 +43,59 @@ export interface MongoSnapshotSummary {
     readonly collections: readonly CollectionCount[];
 }
 
+export const DEFAULT_REMOTE_STACK = "shared-data";
+export const DEFAULT_REMOTE_DB = "polymarket_copy";
 const LOCAL_MONGO_CONTAINER = "polymarket-mongodb";
+const SAFE_IDENTIFIER_RE = /^[a-zA-Z0-9_-]+$/;
+const SYSTEM_DBS = new Set(["admin", "local", "config"]);
 const decoder = new TextDecoder();
+
+function assertSafeIdentifier(value: string, label: string): string {
+    const trimmed = value.trim();
+    if (!trimmed || !SAFE_IDENTIFIER_RE.test(trimmed)) {
+        throw new Error(`Identifiant ${label} invalide : "${value}"`);
+    }
+    return trimmed;
+}
+
+function assertSafeDbName(value: string, label: string): string {
+    const safe = assertSafeIdentifier(value, label);
+    if (SYSTEM_DBS.has(safe.toLowerCase())) {
+        throw new Error(`Base système refusée pour ${label} : "${safe}"`);
+    }
+    return safe;
+}
 
 function printUsage(exitCode: number): never {
     console.log(`${CLI_BOLD}Usage:${CLI_NC} deno task db:pull-semiprod [-- options]
 
 ${CLI_BOLD}Description:${CLI_NC}
   Extrait un dump compressé (.archive.gz) de la base MongoDB de semi-prod sur
-  Hetzner via SSH, sauvegarde la base locale actuelle dans backups/, arrête le
-  conteneur polymarket-bot local et restaure intégralement les collections (--drop).
+  Hetzner via SSH (stack Swarm ${DEFAULT_REMOTE_STACK}_mongodb), sauvegarde la base locale
+  actuelle dans backups/, arrête le conteneur polymarket-bot local et restaure
+  intégralement les collections (--drop).
 
 ${CLI_BOLD}Options:${CLI_NC}
-  -n, --dry-run          Vérifie SSH et affiche les collections distantes vs locales sans écriture
-      --no-backup        Ne sauvegarde pas la base locale avant --drop
-      --keep-bot-running Laisse le conteneur polymarket-bot actif après l'import
-      --from-file <path> Restaure directement une archive locale .archive.gz existante
-  -h, --help             Affiche cette aide`);
+  -n, --dry-run            Vérifie SSH et affiche les collections distantes vs locales sans écriture
+      --no-backup          Ne sauvegarde pas la base locale avant --drop
+      --keep-bot-running   Laisse le conteneur polymarket-bot actif après l'import
+      --from-file <path>   Restaure directement une archive locale .archive.gz existante
+      --remote-stack <id>  Stack Swarm distante (env: REMOTE_MONGO_STACK, défaut: ${DEFAULT_REMOTE_STACK}; 'mongodb' = fallback compose)
+      --remote-db <name>   Base MongoDB distante (env: REMOTE_MONGO_DB, défaut: ${DEFAULT_REMOTE_DB})
+  -h, --help               Affiche cette aide`);
     Deno.exit(exitCode);
 }
 
-export function parseSyncDbArgs(args: readonly string[]): SyncDbOptions {
+export function parseSyncDbArgs(
+    args: readonly string[],
+    env: Readonly<Record<string, string | undefined>> = Deno.env.toObject()
+): SyncDbOptions {
     let dryRun = false;
     let noBackup = false;
     let keepBotRunning = false;
     let fromFile: string | undefined;
+    let remoteStack = env.REMOTE_MONGO_STACK?.trim() || DEFAULT_REMOTE_STACK;
+    let remoteDb = env.REMOTE_MONGO_DB?.trim() || DEFAULT_REMOTE_DB;
 
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
@@ -90,6 +121,24 @@ export function parseSyncDbArgs(args: readonly string[]): SyncDbOptions {
                 i++;
                 break;
             }
+            case "--remote-stack": {
+                const nextArg = args[i + 1];
+                if (!nextArg || nextArg.startsWith("-")) {
+                    throw new Error("L'option --remote-stack requiert un nom de stack.");
+                }
+                remoteStack = nextArg;
+                i++;
+                break;
+            }
+            case "--remote-db": {
+                const nextArg = args[i + 1];
+                if (!nextArg || nextArg.startsWith("-")) {
+                    throw new Error("L'option --remote-db requiert un nom de base.");
+                }
+                remoteDb = nextArg;
+                i++;
+                break;
+            }
             case "-h":
             case "--help":
                 printUsage(0);
@@ -99,7 +148,10 @@ export function parseSyncDbArgs(args: readonly string[]): SyncDbOptions {
         }
     }
 
-    return { dryRun, noBackup, keepBotRunning, fromFile };
+    remoteStack = assertSafeIdentifier(remoteStack, "REMOTE_MONGO_STACK");
+    remoteDb = assertSafeDbName(remoteDb, "REMOTE_MONGO_DB");
+
+    return { dryRun, noBackup, keepBotRunning, fromFile, remoteStack, remoteDb };
 }
 
 export function formatTimestampForFilename(date: Date = new Date()): string {
@@ -119,67 +171,141 @@ export function isValidGzipHeader(bytes: Uint8Array): boolean {
     return bytes.byteLength >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
 }
 
-export function buildRemoteContainerFindSnippet(remotePath: string): string {
+export function buildRemoteContainerFindSnippet(
+    remotePath: string,
+    remoteStack: string = DEFAULT_REMOTE_STACK
+): string {
     const quotedDir = quoteRemotePath(remotePath);
+    const safeStack = assertSafeIdentifier(remoteStack, "REMOTE_MONGO_STACK");
+    if (safeStack === "mongodb") {
+        return [
+            `cd ${quotedDir} 2>/dev/null || true`,
+            `CID=$(docker compose ps -q mongodb 2>/dev/null | head -n1 || true)`,
+            `if [ -z "$CID" ]; then CID=$(docker ps --filter "name=mongodb" --filter "status=running" --format "{{.ID}}" | head -n1); fi`,
+            `if [ -z "$CID" ]; then echo "Aucun conteneur MongoDB actif trouve sur Hetzner" >&2; exit 1; fi`,
+        ].join("; ");
+    }
+
+    const serviceName = `${safeStack}_mongodb`;
     return [
         `cd ${quotedDir} 2>/dev/null || true`,
-        `CID=$(docker compose ps -q mongodb 2>/dev/null | head -n1 || true)`,
-        `if [ -z "$CID" ]; then CID=$(docker ps --filter "name=mongodb" --filter "status=running" --format "{{.ID}}" | head -n1); fi`,
-        `if [ -z "$CID" ]; then echo "Aucun conteneur MongoDB actif trouvé sur Hetzner" >&2; exit 1; fi`,
+        `TARGET_SERVICE='${serviceName}'`,
+        `CID=$(docker ps --filter "status=running" --filter "label=com.docker.stack.namespace=${safeStack}" --format '{{.ID}}\\t{{.Label "com.docker.swarm.service.name"}}' | awk -F '\\t' -v svc="$TARGET_SERVICE" 'tolower($2) == tolower(svc) { print $1; exit }')`,
+        `if [ -z "$CID" ]; then CID=$(docker ps --filter "status=running" --filter "name=${serviceName}" --format '{{.ID}}' | head -n1); fi`,
+        `if [ -z "$CID" ]; then echo "Aucun conteneur MongoDB actif trouve pour le service ${serviceName} sur Hetzner" >&2; exit 1; fi`,
     ].join("; ");
 }
 
-const MONGOSH_SNAPSHOT_EVAL =
-    "const dbName = db.getName(); const cols = db.getCollectionNames().sort().map((n) => ({ name: n, count: db.getCollection(n).countDocuments() })); print(JSON.stringify({ db: dbName, collections: cols }));";
+export const MONGOSH_SNAPSHOT_EVAL =
+    "const dbName = process.env.TARGET_DB; const user = process.env.MONGO_USER; const pass = process.env.MONGO_PASS; const uri = user && pass ? `mongodb://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@127.0.0.1:27017/${encodeURIComponent(dbName)}?authSource=admin` : `mongodb://127.0.0.1:27017/${encodeURIComponent(dbName)}`; try { const client = new Mongo(uri); const d = client.getDB(dbName); const cols = d.getCollectionNames().sort().map((n) => ({ name: n, count: d.getCollection(n).countDocuments() })); print(JSON.stringify({ db: d.getName(), collections: cols })); } catch (err) { printErr(`ERROR: ${(err && (err.codeName || err.name)) || 'MongoError'}`); quit(1); }";
 
-function buildContainerMongoShellScript(params: {
-    readonly binary: "mongosh" | "mongodump" | "mongorestore";
-    readonly dbInitLine?: string;
-    readonly extraLines?: readonly string[];
+function buildCredentialLoaderLines(requireAuth: boolean): string[] {
+    const lines = [
+        "read_secret_file() {",
+        '  val=""',
+        '  if [ -n "$1" ] && [ -f "$1" ]; then',
+        '    val="$(cat "$1")"',
+        "  fi",
+        "  cr=\"$(printf '\\r')\"",
+        "  nl=\"$(printf '\\nx')\"; nl=\"${nl%x}\"",
+        "  while :; do",
+        '    case "$val" in',
+        '      *"$cr") val="${val%?}" ;;',
+        '      *"$nl") val="${val%?}" ;;',
+        "      *) break ;;",
+        "    esac",
+        "  done",
+        '  printf \'%s\' "$val"',
+        "}",
+        'MONGO_USER=""',
+        'if [ -n "${MONGO_INITDB_ROOT_USERNAME_FILE:-}" ] && [ -f "$MONGO_INITDB_ROOT_USERNAME_FILE" ]; then',
+        '  MONGO_USER="$(read_secret_file "$MONGO_INITDB_ROOT_USERNAME_FILE")"',
+        "elif [ -f /run/secrets/shared_mongo_root_user ]; then",
+        '  MONGO_USER="$(read_secret_file /run/secrets/shared_mongo_root_user)"',
+        'elif [ -n "${MONGO_INITDB_ROOT_USERNAME:-}" ]; then',
+        '  MONGO_USER="$MONGO_INITDB_ROOT_USERNAME"',
+        "fi",
+        'MONGO_PASS=""',
+        'if [ -n "${MONGO_INITDB_ROOT_PASSWORD_FILE:-}" ] && [ -f "$MONGO_INITDB_ROOT_PASSWORD_FILE" ]; then',
+        '  MONGO_PASS="$(read_secret_file "$MONGO_INITDB_ROOT_PASSWORD_FILE")"',
+        "elif [ -f /run/secrets/shared_mongo_root_pass ]; then",
+        '  MONGO_PASS="$(read_secret_file /run/secrets/shared_mongo_root_pass)"',
+        'elif [ -n "${MONGO_INITDB_ROOT_PASSWORD:-}" ]; then',
+        '  MONGO_PASS="$MONGO_INITDB_ROOT_PASSWORD"',
+        "fi",
+    ];
+    if (requireAuth) {
+        lines.push(
+            'if [ -z "$MONGO_USER" ] || [ -z "$MONGO_PASS" ]; then echo "ERROR: Missing MongoDB root credentials (*_FILE or env)." >&2; exit 1; fi'
+        );
+    } else {
+        lines.push(
+            'if { [ -n "$MONGO_USER" ] && [ -z "$MONGO_PASS" ]; } || { [ -z "$MONGO_USER" ] && [ -n "$MONGO_PASS" ]; }; then echo "ERROR: Incomplete MongoDB credentials." >&2; exit 1; fi'
+        );
+    }
+    return lines;
+}
+
+function buildContainerMongoToolScript(params: {
+    readonly binary: "mongodump" | "mongorestore";
+    readonly dbName?: string;
+    readonly requireAuth: boolean;
     readonly toolArgs: string;
 }): string {
-    const authFlags =
-        '-u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin';
     const lines: string[] = [];
-
-    if (params.dbInitLine) {
-        lines.push(params.dbInitLine);
-        lines.push('if [ -z "$DB" ]; then DB="polymarket_copy"; fi');
+    if (params.dbName !== undefined) {
+        const safeDb = assertSafeDbName(params.dbName, "DB");
+        lines.push(`DB='${safeDb}'`);
     }
-    if (params.extraLines) {
-        lines.push(...params.extraLines);
-    }
-
+    lines.push(...buildCredentialLoaderLines(params.requireAuth));
+    lines.push('if [ -n "$MONGO_USER" ] && [ -n "$MONGO_PASS" ]; then');
+    lines.push("  umask 077");
+    lines.push('  cfg="$(mktemp /tmp/mongo-auth.XXXXXX)"');
+    lines.push('  trap \'rm -f "$cfg"\' EXIT INT TERM');
+    lines.push('  escaped_pass="$(printf \'%s\' "$MONGO_PASS" | sed "s/\'/\'\'/g")"');
+    lines.push('  printf "password: \'%s\'\\n" "$escaped_pass" >"$cfg"');
+    lines.push("  rc=0");
     lines.push(
-        'if [ -n "$MONGO_INITDB_ROOT_USERNAME" ] && [ -n "$MONGO_INITDB_ROOT_PASSWORD" ]; then'
+        `  ${params.binary} --quiet -u "$MONGO_USER" --authenticationDatabase admin --config="$cfg" ${params.toolArgs} || rc=$?`
     );
-    lines.push(`  exec ${params.binary} --quiet ${authFlags} ${params.toolArgs}`);
+    lines.push('  rm -f "$cfg"');
+    lines.push('  exit "$rc"');
     lines.push("else");
     lines.push(`  exec ${params.binary} --quiet ${params.toolArgs}`);
     lines.push("fi");
     return lines.join("\n");
 }
 
-function buildInspectShellScript(dbInitLine: string): string {
-    return buildContainerMongoShellScript({
-        binary: "mongosh",
-        dbInitLine,
-        extraLines: [`EVAL=${JSON.stringify(MONGOSH_SNAPSHOT_EVAL)}`],
-        toolArgs: '"$DB" --eval "$EVAL"',
-    });
+function buildInspectShellScript(dbName: string, requireAuth: boolean): string {
+    const safeDb = assertSafeDbName(dbName, "DB");
+    return [
+        `DB='${safeDb}'`,
+        ...buildCredentialLoaderLines(requireAuth),
+        `EVAL=${quotePosixLiteral(MONGOSH_SNAPSHOT_EVAL)}`,
+        'TARGET_DB="$DB" MONGO_USER="$MONGO_USER" MONGO_PASS="$MONGO_PASS" exec mongosh --nodb --quiet --eval "$EVAL"',
+    ].join("\n");
 }
 
-export function buildRemoteInspectCommand(remotePath: string): string {
-    const findCid = buildRemoteContainerFindSnippet(remotePath);
-    const encodedScript = btoa(buildInspectShellScript('DB="$MONGO_INITDB_DATABASE"'));
+export function buildRemoteInspectCommand(
+    remotePath: string,
+    remoteDb: string = DEFAULT_REMOTE_DB,
+    remoteStack: string = DEFAULT_REMOTE_STACK
+): string {
+    const findCid = buildRemoteContainerFindSnippet(remotePath, remoteStack);
+    const encodedScript = btoa(buildInspectShellScript(remoteDb, true));
     return `${findCid}; echo ${encodedScript} | base64 -d | docker exec -i "$CID" sh -e`;
 }
 
-export function buildRemoteDumpCommand(remotePath: string): string {
-    const findCid = buildRemoteContainerFindSnippet(remotePath);
-    const innerScript = buildContainerMongoShellScript({
+export function buildRemoteDumpCommand(
+    remotePath: string,
+    remoteDb: string = DEFAULT_REMOTE_DB,
+    remoteStack: string = DEFAULT_REMOTE_STACK
+): string {
+    const findCid = buildRemoteContainerFindSnippet(remotePath, remoteStack);
+    const innerScript = buildContainerMongoToolScript({
         binary: "mongodump",
-        dbInitLine: 'DB="$MONGO_INITDB_DATABASE"',
+        dbName: remoteDb,
+        requireAuth: true,
         toolArgs: '--db "$DB" --archive --gzip',
     });
     const encodedScript = btoa(innerScript);
@@ -187,21 +313,25 @@ export function buildRemoteDumpCommand(remotePath: string): string {
 }
 
 export function buildLocalDumpScript(localDb: string): string {
-    return buildContainerMongoShellScript({
+    return buildContainerMongoToolScript({
         binary: "mongodump",
-        dbInitLine: `DB=${JSON.stringify(localDb)}`,
+        dbName: localDb,
+        requireAuth: false,
         toolArgs: '--db "$DB" --archive --gzip',
     });
 }
 
 export function buildLocalRestoreScript(remoteDb: string, localDb: string): string {
+    const safeRemoteDb = assertSafeDbName(remoteDb, "remoteDb");
+    const safeLocalDb = assertSafeDbName(localDb, "localDb");
     const nsArgs =
-        remoteDb && localDb && remoteDb !== localDb
-            ? `--nsFrom=${JSON.stringify(`${remoteDb}.*`)} --nsTo=${JSON.stringify(`${localDb}.*`)} `
+        safeRemoteDb !== safeLocalDb
+            ? `--nsFrom=${JSON.stringify(`${safeRemoteDb}.*`)} --nsTo=${JSON.stringify(`${safeLocalDb}.*`)} `
             : "";
 
-    return buildContainerMongoShellScript({
+    return buildContainerMongoToolScript({
         binary: "mongorestore",
+        requireAuth: false,
         toolArgs: `${nsArgs}--drop --archive --gzip`,
     });
 }
@@ -275,7 +405,7 @@ async function getLocalMongoSnapshot(
     rootDir: string,
     localDb: string
 ): Promise<MongoSnapshotSummary> {
-    const script = buildInspectShellScript(`DB=${JSON.stringify(localDb)}`);
+    const script = buildInspectShellScript(localDb, false);
 
     const res = await captureCommandStdout(
         "docker",
@@ -293,9 +423,11 @@ async function getRemoteMongoSnapshot(
     sshBaseArgs: readonly string[],
     host: string,
     remotePath: string,
+    remoteDb: string,
+    remoteStack: string,
     rootDir: string
 ): Promise<MongoSnapshotSummary> {
-    const cmd = buildRemoteInspectCommand(remotePath);
+    const cmd = buildRemoteInspectCommand(remotePath, remoteDb, remoteStack);
     const res = await captureCommandStdout("ssh", [...sshBaseArgs, host, cmd], rootDir);
     if (res.code !== 0) {
         if (res.stderr.trim()) {
@@ -409,7 +541,7 @@ async function main(): Promise<void> {
     const localBefore = await getLocalMongoSnapshot(rootDir, localDb);
     printSnapshotTable("Base locale actuelle", localBefore);
 
-    let remoteDb = localDb;
+    let remoteDb = options.remoteDb;
     let remoteSnapshot: MongoSnapshotSummary | null = null;
     let sshBaseArgs: string[] = [];
     let validatedHost = "";
@@ -426,13 +558,15 @@ async function main(): Promise<void> {
         sshBaseArgs = buildSshBaseArgs(config, { acceptNewHostKey: true });
 
         console.log(
-            `\n${CLI_BLUE}🔎 Inspection du MongoDB semi-prod (${validatedHost})...${CLI_NC}`
+            `\n${CLI_BLUE}🔎 Inspection du MongoDB semi-prod (${validatedHost}, stack=${options.remoteStack}, base=${options.remoteDb})...${CLI_NC}`
         );
         try {
             remoteSnapshot = await getRemoteMongoSnapshot(
                 sshBaseArgs,
                 validatedHost,
                 validatedCleanPath,
+                options.remoteDb,
+                options.remoteStack,
                 rootDir
             );
             remoteDb = remoteSnapshot.db;
@@ -488,7 +622,11 @@ async function main(): Promise<void> {
         console.log(
             `\n${CLI_BLUE}⬇️  Téléchargement du dump semi-prod -> ${sourceArchivePath}${CLI_NC}`
         );
-        const remoteDumpCmd = buildRemoteDumpCommand(validatedCleanPath);
+        const remoteDumpCmd = buildRemoteDumpCommand(
+            validatedCleanPath,
+            options.remoteDb,
+            options.remoteStack
+        );
         const dumpExit = await streamCommandStdoutToFile(
             "ssh",
             [...sshBaseArgs, validatedHost, remoteDumpCmd],

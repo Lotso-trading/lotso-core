@@ -1,0 +1,166 @@
+name: Update Submodule Pointers (main & develop)
+
+on:
+  repository_dispatch:
+    types: [submodule-updated]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Target branch to update in lotso-core and submodules"
+        required: false
+        default: "develop"
+        type: choice
+        options:
+          - develop
+          - main
+      service:
+        description: "Submodule to sync with its latest branch commit"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - shared
+          - api
+          - bot
+          - dashboard
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-submodules-${{ (github.event.client_payload.branch == 'main' || inputs.branch == 'main') && 'main' || 'develop' }}
+  cancel-in-progress: false
+
+jobs:
+  bump-submodules:
+    name: Bump submodule pointer(s)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout lotso-core (target branch)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ (github.event.client_payload.branch == 'main' || inputs.branch == 'main') && 'main' || 'develop' }}
+          fetch-depth: 0
+
+      - name: Resolve and commit updated submodule SHA(s)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_SERVICE: ${{ github.event.client_payload.service }}
+          DISPATCH_BRANCH: ${{ github.event.client_payload.branch }}
+          MANUAL_SERVICE: ${{ inputs.service }}
+          MANUAL_BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${EVENT_NAME}" == "repository_dispatch" ]]; then
+            TARGET_BRANCH="${DISPATCH_BRANCH:-develop}"
+            REQUESTED_SERVICE="${DISPATCH_SERVICE:-}"
+            if [[ -z "${REQUESTED_SERVICE}" ]]; then
+              echo "ERROR: Missing client_payload.service in repository_dispatch." >&2
+              exit 1
+            fi
+          else
+            TARGET_BRANCH="${MANUAL_BRANCH:-develop}"
+            REQUESTED_SERVICE="${MANUAL_SERVICE:-all}"
+          fi
+
+          case "${TARGET_BRANCH}" in
+            develop|main)
+              ;;
+            *)
+              echo "ERROR: Unsupported target branch '${TARGET_BRANCH}'." >&2
+              exit 1
+              ;;
+          esac
+
+          case "${REQUESTED_SERVICE}" in
+            all)
+              SERVICES="shared api bot dashboard"
+              ;;
+            shared|api|bot|dashboard)
+              SERVICES="${REQUESTED_SERVICE}"
+              ;;
+            *)
+              echo "ERROR: Unsupported service '${REQUESTED_SERVICE}'." >&2
+              exit 1
+              ;;
+          esac
+
+          repo_for() {
+            case "$1" in
+              shared) echo "Lotso-trading/shared" ;;
+              api) echo "Lotso-trading/api" ;;
+              bot) echo "Lotso-trading/bot" ;;
+              dashboard) echo "Lotso-trading/dashboard" ;;
+            esac
+          }
+
+          path_for() {
+            case "$1" in
+              shared) echo "packages/shared" ;;
+              api) echo "services/api" ;;
+              bot) echo "services/bot" ;;
+              dashboard) echo "services/dashboard" ;;
+            esac
+          }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          UPDATED_SUMMARY=""
+          for ATTEMPT in 1 2 3; do
+            git fetch origin "${TARGET_BRANCH}"
+            git reset --hard "origin/${TARGET_BRANCH}"
+
+            CHANGED_LIST=""
+            UPDATED_SUMMARY=""
+
+            for SVC in ${SERVICES}; do
+              REPO="$(repo_for "${SVC}")"
+              SUB_PATH="$(path_for "${SVC}")"
+
+              # Resolve live tip of target branch so out-of-order CI runs never move the pointer backwards
+              REMOTE_SHA="$(git ls-remote --exit-code "https://github.com/${REPO}.git" "refs/heads/${TARGET_BRANCH}" | awk 'NR==1{print $1}')"
+              if [[ ! "${REMOTE_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "ERROR: Invalid commit SHA '${REMOTE_SHA}' from ${REPO}@${TARGET_BRANCH}." >&2
+                exit 1
+              fi
+
+              CURRENT_SHA="$(git ls-tree HEAD -- "${SUB_PATH}" | awk 'NR==1{print $3}')"
+              if [[ "${CURRENT_SHA}" == "${REMOTE_SHA}" ]]; then
+                echo "${SUB_PATH} (${TARGET_BRANCH}) already at ${REMOTE_SHA:0:7}"
+                continue
+              fi
+
+              git update-index --cacheinfo "160000,${REMOTE_SHA},${SUB_PATH}"
+              echo "Staged ${SUB_PATH} (${TARGET_BRANCH}): ${CURRENT_SHA:0:7} -> ${REMOTE_SHA:0:7}"
+              CHANGED_LIST="${CHANGED_LIST:+${CHANGED_LIST}, }${SVC}@${REMOTE_SHA:0:7}"
+              UPDATED_SUMMARY="${UPDATED_SUMMARY}- \`${SUB_PATH}\` (\`${TARGET_BRANCH}\`): \`${CURRENT_SHA:0:7}\` -> \`${REMOTE_SHA:0:7}\`"$'\n'
+            done
+
+            if git diff --cached --quiet; then
+              echo "No submodule pointer changes needed for ${TARGET_BRANCH}."
+              {
+                echo "## Submodule sync (${TARGET_BRANCH})"
+                echo "No pointer changes needed."
+              } >> "${GITHUB_STEP_SUMMARY}"
+              exit 0
+            fi
+
+            git commit -m "chore(submodules): bump ${CHANGED_LIST} [skip ci]"
+
+            if git push origin "HEAD:${TARGET_BRANCH}"; then
+              {
+                echo "## Submodule sync (${TARGET_BRANCH})"
+                printf "%s" "${UPDATED_SUMMARY}"
+              } >> "${GITHUB_STEP_SUMMARY}"
+              exit 0
+            fi
+
+            echo "Push conflict on attempt ${ATTEMPT}/3; retrying against latest origin/${TARGET_BRANCH}..."
+            sleep 2
+          done
+
+          echo "ERROR: Failed to push updated submodule pointers after 3 attempts." >&2
+          exit 1
