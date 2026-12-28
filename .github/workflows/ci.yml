@@ -13,16 +13,28 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   validate-scripts:
     name: Validate Scripts & Compose Config
     runs-on: ubuntu-24.04
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GH_TOKEN || secrets.PAT_TOKEN || github.token }}
     steps:
       - name: Checkout lotso-core
         uses: actions/checkout@v4
         with:
           submodules: true
+
+      - name: Configure GitHub Packages Authentication
+        env:
+          PKG_TOKEN: ${{ secrets.GH_TOKEN || secrets.PAT_TOKEN || github.token }}
+        run: |
+          echo "@lotso-trading:registry=https://npm.pkg.github.com/" > ~/.npmrc
+          if [ -n "$PKG_TOKEN" ]; then
+            echo "//npm.pkg.github.com/:_authToken=${PKG_TOKEN}" >> ~/.npmrc
+          fi
 
       - name: Setup Deno
         uses: denoland/setup-deno@v2
