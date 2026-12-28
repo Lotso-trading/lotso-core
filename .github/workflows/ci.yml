@@ -1,0 +1,46 @@
+name: CI - Lotso Core
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  pull_request:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-scripts:
+    name: Validate Scripts & Compose Config
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout lotso-core
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-Check root scripts
+        run: deno check scripts/*.ts scripts/lib/*.ts
+
+      - name: Run root script unit tests
+        run: deno test -A scripts/
+
+      - name: Validate workflow YAML files
+        run: |
+          deno eval '
+            import { parse } from "jsr:@std/yaml";
+            for await (const entry of Deno.readDir(".github/workflows")) {
+              if (!entry.isFile || !/\.ya?ml$/.test(entry.name)) continue;
+              const content = await Deno.readTextFile(`.github/workflows/${entry.name}`);
+              parse(content);
+              console.log(`YAML OK: .github/workflows/${entry.name}`);
+            }
+          '
